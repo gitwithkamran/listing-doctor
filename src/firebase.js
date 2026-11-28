@@ -8,7 +8,7 @@ import {
 } from 'firebase/firestore';
 import { getRemoteConfig, fetchAndActivate, getNumber, getString } from 'firebase/remote-config';
 import {
-  getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, Schema,
+  getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, Schema, ThinkingLevel,
 } from 'firebase/ai';
 
 const firebaseConfig = {
@@ -24,7 +24,11 @@ export const app = initializeApp(firebaseConfig);
 
 // App Check is required by Firebase AI Logic. In development, set
 // VITE_APPCHECK_DEBUG=true and register the printed debug token in the console.
-if (import.meta.env.VITE_APPCHECK_DEBUG === 'true') {
+// A fixed debug token (VITE_APPCHECK_DEBUG_TOKEN) lets judges test the hosted
+// demo; the contest rules accept App Check debug tokens in submissions.
+if (import.meta.env.VITE_APPCHECK_DEBUG_TOKEN) {
+  self.FIREBASE_APPCHECK_DEBUG_TOKEN = import.meta.env.VITE_APPCHECK_DEBUG_TOKEN;
+} else if (import.meta.env.VITE_APPCHECK_DEBUG === 'true') {
   self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
 }
 initializeAppCheck(app, {
@@ -76,10 +80,14 @@ export function getModel(mode) {
       promptOptions: { responseConstraint: listingSchema },
     },
     inCloudParams: {
-      model: 'gemini-2.5-flash',
-      generationConfig: { responseMimeType: 'application/json', responseSchema: listingSchema },
+      model: new URLSearchParams(location.search).get('model') || 'gemini-3.5-flash-lite',
+      generationConfig: {
+        responseMimeType: 'application/json',
+        responseSchema: listingSchema,
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+      },
     },
-  });
+  }, { timeout: 60000 });
 }
 export { InferenceMode };
 

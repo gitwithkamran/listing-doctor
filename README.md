@@ -31,7 +31,7 @@ The model is told to use **only the facts you provide**: no invented specs, warr
 |---|---|
 | **Prefer on-device** (default) | Runs on **Gemini Nano** in Chrome, so the draft never leaves the browser. Falls back to the cloud if Nano is unavailable. |
 | Only on-device | Strict privacy mode, for confidential launches. |
-| Prefer cloud / Only cloud | Uses Gemini 2.5 Flash through Firebase AI Logic for maximum quality. |
+| Prefer cloud / Only cloud | Uses Gemini 3.5 Flash-Lite through Firebase AI Logic for maximum quality. |
 
 Every result shows a badge saying **where the inference ran** (`inferenceSource`), with the time it took.
 
@@ -50,6 +50,7 @@ A deterministic local check also flags banned terms even with no model available
 ## Run it locally
 
 ```bash
+# Live demo: https://listing-doctor-d9b16.web.app
 git clone https://github.com/gitwithkamran/listing-doctor.git
 cd listing-doctor
 npm install
