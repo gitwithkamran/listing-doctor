@@ -1,0 +1,104 @@
+// Firebase setup: App Check, anonymous Auth, Firestore, Remote Config and
+// Firebase AI Logic with hybrid (on-device first, cloud fallback) inference.
+import { initializeApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
+import { getAuth, signInAnonymously, onAuthStateChanged } from 'firebase/auth';
+import {
+  getFirestore, collection, addDoc, query, orderBy, limit, getDocs, serverTimestamp,
+} from 'firebase/firestore';
+import { getRemoteConfig, fetchAndActivate, getNumber, getString } from 'firebase/remote-config';
+import {
+  getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, Schema,
+} from 'firebase/ai';
+
+const firebaseConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+};
+
+export const app = initializeApp(firebaseConfig);
+
+// App Check is required by Firebase AI Logic. In development, set
+// VITE_APPCHECK_DEBUG=true and register the printed debug token in the console.
+if (import.meta.env.VITE_APPCHECK_DEBUG === 'true') {
+  self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+}
+initializeAppCheck(app, {
+  provider: new ReCaptchaEnterpriseProvider(import.meta.env.VITE_RECAPTCHA_SITE_KEY || 'debug'),
+  isTokenAutoRefreshEnabled: true,
+});
+
+export const auth = getAuth(app);
+export const db = getFirestore(app);
+
+// ---------- Remote Config: marketplace rules can change without a redeploy
+const rc = getRemoteConfig(app);
+rc.settings.minimumFetchIntervalMillis = 60 * 60 * 1000;
+rc.defaultConfig = {
+  amazon_title_max: 200,
+  bullet_max: 250,
+  banned_terms: 'best,#1,guaranteed,cure,eco-friendly,100% safe,free shipping,sale',
+};
+export async function loadRules() {
+  try { await fetchAndActivate(rc); } catch { /* defaults are fine offline */ }
+  return {
+    titleMax: getNumber(rc, 'amazon_title_max'),
+    bulletMax: getNumber(rc, 'bullet_max'),
+    bannedTerms: getString(rc, 'banned_terms').split(',').map((s) => s.trim()).filter(Boolean),
+  };
+}
+
+// ---------- Firebase AI Logic (hybrid)
+const ai = getAI(app, { backend: new GoogleAIBackend() });
+
+export const listingSchema = Schema.object({
+  properties: {
+    title: Schema.string(),
+    bullets: Schema.array({ items: Schema.string() }),
+    searchTerms: Schema.array({ items: Schema.string() }),
+    issues: Schema.array({ items: Schema.string() }),
+    score: Schema.integer(),
+  },
+});
+
+export function getModel(mode) {
+  return getGenerativeModel(ai, {
+    mode,
+    onDeviceParams: {
+      createOptions: {
+        expectedInputs: [{ type: 'text', languages: ['en', 'es'] }],
+        expectedOutputs: [{ type: 'text', languages: ['en', 'es'] }],
+      },
+      promptOptions: { responseConstraint: listingSchema },
+    },
+    inCloudParams: {
+      model: 'gemini-2.5-flash',
+      generationConfig: { responseMimeType: 'application/json', responseSchema: listingSchema },
+    },
+  });
+}
+export { InferenceMode };
+
+// ---------- Auth + Firestore history
+export function ensureUser() {
+  return new Promise((resolve, reject) => {
+    const unsub = onAuthStateChanged(auth, async (user) => {
+      if (user) { unsub(); resolve(user); return; }
+      try { await signInAnonymously(auth); } catch (e) { unsub(); reject(e); }
+    });
+  });
+}
+
+export async function saveRun(uid, run) {
+  return addDoc(collection(db, 'users', uid, 'runs'), { ...run, createdAt: serverTimestamp() });
+}
+
+export async function loadHistory(uid) {
+  const q = query(collection(db, 'users', uid, 'runs'), orderBy('createdAt', 'desc'), limit(10));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}

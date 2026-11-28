@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Listing Doctor: private AI listing optimiser</title>
+</head>
+<body>
+  <header>
+    <h1>🩺 Listing Doctor</h1>
+    <p>Fix weak marketplace listings in seconds. Gemini Nano runs <strong>on your device</strong> so unreleased products stay private, with a cloud fallback through Firebase AI Logic.</p>
+    <p id="nano" class="muted"></p>
+  </header>
+
+  <main>
+    <form id="form" class="card">
+      <div class="row">
+        <label>Marketplace
+          <select id="marketplace">
+            <option>Amazon.es</option><option>Amazon.com</option><option>Amazon.de</option>
+            <option>Shopify</option><option>Carrefour Marketplace</option><option>eBay</option>
+          </select>
+        </label>
+        <label>Output language
+          <select id="language"><option>Spanish</option><option>English</option></select>
+        </label>
+        <label>Inference
+          <select id="mode">
+            <option value="prefer_on_device">Prefer on-device</option>
+            <option value="only_on_device">Only on-device (private)</option>
+            <option value="prefer_in_cloud">Prefer cloud</option>
+            <option value="only_in_cloud">Only cloud</option>
+          </select>
+        </label>
+      </div>
+      <label>Current title<input id="title" placeholder="Paste your product title" /></label>
+      <label>Current bullet points<textarea id="bullets" rows="5" placeholder="One bullet per line"></textarea></label>
+      <label>Real product facts (the AI may only use these)<textarea id="notes" rows="3" placeholder="Brand, materials, size, weight, warranty…"></textarea></label>
+      <div class="row">
+        <button id="go" type="submit">Optimise listing</button>
+        <button id="sample" type="button" class="ghost">Load sample</button>
+      </div>
+      <p id="rules" class="muted"></p>
+      <p id="error" class="error" hidden></p>
+    </form>
+
+    <section id="results" class="card" hidden>
+      <div id="badge" class="badge"></div>
+      <div class="score">Original listing score <span id="out-score"></span>/100</div>
+      <h3>New title <span id="out-title-len" class="muted"></span></h3>
+      <p id="out-title" class="title"></p>
+      <h3>Bullet points</h3>
+      <ul id="out-bullets"></ul>
+      <h3>Backend search terms</h3>
+      <p id="out-terms"></p>
+      <h3>Problems found in the original</h3>
+      <ul id="out-issues" class="issues"></ul>
+      <button id="copy" type="button">Copy listing</button>
+    </section>
+
+    <section class="card">
+      <h3>Your recent runs (Firestore)</h3>
+      <ul id="history"></ul>
+    </section>
+  </main>
+  <footer class="muted">Built with Firebase AI Logic (hybrid inference), App Check, Auth, Firestore and Remote Config.</footer>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

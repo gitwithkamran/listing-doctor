@@ -1,0 +1,132 @@
+import './style.css';
+import {
+  ensureUser, loadRules, getModel, InferenceMode, saveRun, loadHistory,
+} from './firebase.js';
+
+const $ = (id) => document.getElementById(id);
+let rules;
+let user;
+
+function buildPrompt({ marketplace, language, title, bullets, notes }) {
+  return `You are an expert ${marketplace} marketplace listing editor.
+Rewrite this product listing to maximise search visibility and conversion while staying 100% truthful.
+Rules:
+- Title: max ${rules.titleMax} characters, brand first, main keyword early, key size/colour/capacity.
+- Exactly 5 bullets, each max ${rules.bulletMax} characters, benefit first then the fact.
+- Never invent specs, certifications, warranties or claims that are not in the input.
+- Do not use these risky terms: ${rules.bannedTerms.join(', ')}.
+- searchTerms: up to 10 backend keywords not already in the title (no brand names of competitors).
+- issues: list concrete problems found in the ORIGINAL listing (policy risks, missing info, weak keywords).
+- score: 0-100 quality score of the ORIGINAL listing.
+Write the output in ${language}. Return JSON only.
+
+ORIGINAL TITLE: ${title}
+ORIGINAL BULLETS:
+${bullets}
+SELLER NOTES / FACTS: ${notes || '(none)'}`;
+}
+
+// Deterministic policy check that never needs a model (works fully offline).
+function localChecks(text) {
+  const lower = text.toLowerCase();
+  return rules.bannedTerms.filter((t) => lower.includes(t.toLowerCase()))
+    .map((t) => `Risky term "${t}" found: remove or prove it.`);
+}
+
+function render(result, source, ms) {
+  $('out-title').textContent = result.title || '';
+  $('out-title-len').textContent = `${(result.title || '').length}/${rules.titleMax}`;
+  $('out-bullets').innerHTML = (result.bullets || []).map((b) => `<li>${escapeHtml(b)}</li>`).join('');
+  $('out-terms').textContent = (result.searchTerms || []).join(', ');
+  $('out-issues').innerHTML = (result.issues || []).map((i) => `<li>${escapeHtml(i)}</li>`).join('') || '<li>No issues found</li>';
+  $('out-score').textContent = Number.isFinite(result.score) ? result.score : '–';
+  const onDevice = source === 'on_device';
+  $('badge').className = `badge ${onDevice ? 'device' : 'cloud'}`;
+  $('badge').textContent = onDevice
+    ? `🔒 Ran on this device (Gemini Nano) · ${ms} ms · your draft never left the browser`
+    : `☁️ Ran in the cloud (Gemini via Firebase AI Logic) · ${ms} ms`;
+  $('results').hidden = false;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+async function run(e) {
+  e.preventDefault();
+  const input = {
+    marketplace: $('marketplace').value,
+    language: $('language').value,
+    title: $('title').value.trim(),
+    bullets: $('bullets').value.trim(),
+    notes: $('notes').value.trim(),
+  };
+  if (!input.title) { $('title').focus(); return; }
+  const mode = $('mode').value;
+  $('go').disabled = true;
+  $('go').textContent = 'Optimising…';
+  $('error').hidden = true;
+  const started = performance.now();
+  try {
+    const model = getModel(mode);
+    const res = await model.generateContent(buildPrompt(input));
+    const ms = Math.round(performance.now() - started);
+    const raw = res.response.text().replace(/^```json|```$/g, '').trim();
+    const result = JSON.parse(raw);
+    result.issues = [...localChecks(`${input.title}\n${input.bullets}`), ...(result.issues || [])];
+    const source = res.response.inferenceSource || (mode === InferenceMode.ONLY_IN_CLOUD ? 'in_cloud' : 'on_device');
+    render(result, source, ms);
+    if (user) {
+      await saveRun(user.uid, { input, result, source, ms });
+      refreshHistory();
+    }
+  } catch (err) {
+    console.error(err);
+    $('error').textContent = `Could not optimise: ${err.message}. If on-device AI is unavailable, choose "Prefer cloud".`;
+    $('error').hidden = false;
+  } finally {
+    $('go').disabled = false;
+    $('go').textContent = 'Optimise listing';
+  }
+}
+
+async function refreshHistory() {
+  if (!user) return;
+  try {
+    const runs = await loadHistory(user.uid);
+    $('history').innerHTML = runs.map((r) => `<li><strong>${escapeHtml(r.input.title.slice(0, 60))}</strong>
+      <span class="muted">${r.source === 'on_device' ? '🔒 device' : '☁️ cloud'} · score ${r.result.score ?? '–'}</span></li>`).join('')
+      || '<li class="muted">No runs yet</li>';
+  } catch (e) { console.warn('history', e); }
+}
+
+function loadSample() {
+  $('marketplace').value = 'Amazon.es';
+  $('title').value = 'maleta cabina 55x40x20 rigida 4 ruedas BEST suitcase cheap';
+  $('bullets').value = `ligera
+ruedas 360
+candado tsa
+the best suitcase ever, 100% safe
+colores varios`;
+  $('notes').value = 'Brand: Unik. ABS+PC shell, 2.8 kg, 39 L, double 360° spinner wheels, integrated TSA lock, fits Ryanair/Iberia cabin size 55x40x20 cm, 5-year warranty.';
+}
+
+async function init() {
+  $('form').addEventListener('submit', run);
+  $('sample').addEventListener('click', loadSample);
+  $('copy').addEventListener('click', () => {
+    const text = `${$('out-title').textContent}\n\n${[...$('out-bullets').children].map((li) => `• ${li.textContent}`).join('\n')}\n\nSearch terms: ${$('out-terms').textContent}`;
+    navigator.clipboard.writeText(text);
+    $('copy').textContent = 'Copied ✓';
+    setTimeout(() => { $('copy').textContent = 'Copy listing'; }, 1500);
+  });
+  const hasNano = typeof self.LanguageModel !== 'undefined';
+  $('nano').textContent = hasNano
+    ? 'Gemini Nano is available in this browser: listings are optimised privately on your device.'
+    : 'Gemini Nano is not available in this browser, so listings are optimised in the cloud.';
+  rules = await loadRules();
+  $('rules').textContent = `Rules (Remote Config): title ≤ ${rules.titleMax} chars · bullets ≤ ${rules.bulletMax} chars`;
+  try { user = await ensureUser(); refreshHistory(); } catch (e) { console.warn('auth', e); }
+}
+
+init();
