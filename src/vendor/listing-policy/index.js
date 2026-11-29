@@ -67,7 +67,14 @@ function runCheck(rule, ctx, outLang) {
       if (rep.length) out.push(ev(outLang, 'repeat', { w: rep.join(', ') }));
       break;
     }
-    case 'claims': { const seen = new Set(); for (const l of L) for (const t of CLAIM_TERMS[l] || []) { const k = fold(t); if (!seen.has(k) && findTerm(allF, t) >= 0) { seen.add(k); out.push(ev(outLang, 'phrase', { t })); } } break; }
+    case 'claims': {
+      // Longest phrases first; a shorter term inside an already-reported span ("mejor" in "la mejor") is not reported again.
+      const terms = [...new Set(L.flatMap((l) => CLAIM_TERMS[l] || []))].sort((a, b) => b.length - a.length); const spans = [];
+      for (const t of terms) { const rx = wordRx(t, 'gu'); let m;
+        while ((m = rx.exec(allF))) { const a = m.index, b = a + m[0].length;
+          if (!spans.some(([x, y]) => a >= x && b <= y)) { spans.push([a, b]); if (!out.some((o) => o === ev(outLang, 'phrase', { t }))) out.push(ev(outLang, 'phrase', { t })); } } }
+      break;
+    }
     case 'brand_mentions': {
       const spans = compatSpans(fieldF, L); const own = ctx.ownBrand ? fold(ctx.ownBrand) : null;
       for (const b of THIRD_PARTY_BRANDS) { const bf = fold(b); if (own && (own === bf || own.includes(bf))) continue;
@@ -120,7 +127,7 @@ export function evaluate({ marketplace = 'amazon', store = null, productType = n
 export function extractFacts(text) {
   const t = String(text ?? '').normalize('NFKC');
   const facts = new Set();
-  for (const m of t.matchAll(/\d+(?:[.,]\d+)?\s?(?:x\s?\d+(?:[.,]\d+)?\s?){0,2}(?:cm|mm|m|kg|g|l|ml|w|v|mah|gb|tb|in|inch|pulgadas|"|%)?(?![\p{L}])/giu)) facts.add(fold(m[0].replace(/\s+/g, '')));
+  for (const m of t.matchAll(/(?<![#º°\d])\d+(?:[.,]\d+)?\s?(?:x\s?\d+(?:[.,]\d+)?\s?){0,2}(?:cm|mm|m|kg|g|l|ml|w|v|mah|gb|tb|in|inch|pulgadas|"|%)?(?![\p{L}])/giu)) facts.add(fold(m[0].replace(/\s+/g, '')));
   for (const m of t.matchAll(/\b[A-Z]{1,5}-?\d{2,6}[A-Z]?\b/g)) facts.add(fold(m[0]));
   return [...facts].filter((f) => f.length > 0);
 }
@@ -142,8 +149,9 @@ export function migrateTitle(title, { language = 'auto', maxTitle = 75, maxHighl
   const L = langs(language); let t = String(title ?? '').normalize('NFKC');
   const removed = [];
   const strip = (term) => { const rx = new RegExp(`(?<![\\p{L}\\p{N}])${esc(term)}(?![\\p{L}\\p{N}])`, 'giu'); if (rx.test(t)) { removed.push(term); t = t.replace(rx, ' '); } };
-  for (const l of L) for (const [p] of PROMO_PHRASES[l] || []) strip(p);
-  for (const l of L) for (const c of CLAIM_TERMS[l] || []) strip(c);
+  // Longest phrases first, so "la mejor" goes before "mejor" (no dangling articles like "LA Sartén").
+  const terms = [...new Set([...L.flatMap((l) => (PROMO_PHRASES[l] || []).map(([p]) => p)), ...L.flatMap((l) => CLAIM_TERMS[l] || [])])].sort((a, b) => b.length - a.length);
+  for (const term of terms) strip(term);
   const spans = compatSpans(fold(t), L);
   for (const b of THIRD_PARTY_BRANDS) {
     const own = ownBrand && fold(ownBrand).includes(fold(b)); if (own) continue;
