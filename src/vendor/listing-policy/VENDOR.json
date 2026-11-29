@@ -1,0 +1,9 @@
+{
+  "package": "@gitwithkamran/listing-policy",
+  "version": "1.0.0",
+  "sha256": {
+    "index.js": "7427d547d68fbea926038f51d52b72f342071d99625cb731bc6293b89734a828",
+    "rules.js": "1f694454e39a954d75cadd0e69f6c89e7537880e71e8521e70286da11c1622fa"
+  },
+  "note": "Vendored copy. Edit the package (PROJECT_MILLION/packages/listing-policy), then re-run vendor.mjs."
+}

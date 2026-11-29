@@ -1,5 +1,5 @@
 import './style.css';
-import { policyIssues } from './policy.js';
+import { evaluate as evaluatePolicy } from './vendor/listing-policy/index.js';
 import {
   ensureUser, loadRules, getModel, InferenceMode, saveRun, loadHistory, cloudEnabled,
 } from './firebase.js';
@@ -28,10 +28,12 @@ SELLER NOTES / FACTS: ${notes || '(none)'}`;
 }
 
 // Deterministic policy check that never needs a model (works fully offline).
-// Shared EN/ES rules (src/policy.js, generated from the Listing Doctor checker) + Remote Config extras.
+// Shared engine @gitwithkamran/listing-policy (vendored): verified marketplace rules vs risks vs optimisations.
 function localChecks(text) {
   const [title, ...rest] = String(text).split('\n');
-  return policyIssues(title, rest.join('\n'), rules.bannedTerms);
+  const r = evaluatePolicy({ marketplace: $('marketplace')?.value || 'amazon', title, bullets: rest.filter(Boolean) });
+  const label = { violation: 'Policy', risk: 'Risk', optimization: 'Tip' };
+  return r.findings.map((f) => `${label[f.class]} (${f.rule_id}): ${f.evidence}. ${f.suggestion}`);
 }
 
 function render(result, source, ms) {
