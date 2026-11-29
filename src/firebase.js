@@ -68,7 +68,9 @@ export async function loadRules() {
 }
 
 // ---------- Firebase AI Logic (hybrid)
-const ai = getAI(app, { backend: new GoogleAIBackend() });
+// Limited-use App Check tokens (Firebase AI Logic production checklist): each token is consumed once, so a
+// stolen token cannot be replayed once replay protection is enforced in the console.
+const ai = getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
 
 export const listingSchema = Schema.object({
   properties: {
