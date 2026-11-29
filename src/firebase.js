@@ -1,7 +1,7 @@
 // Firebase setup: App Check, anonymous Auth, Firestore, Remote Config and
 // Firebase AI Logic with hybrid (on-device first, cloud fallback) inference.
 import { initializeApp } from 'firebase/app';
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider, ReCaptchaV3Provider } from 'firebase/app-check';
 import { getAuth, signInAnonymously, onAuthStateChanged } from 'firebase/auth';
 import {
   getFirestore, collection, addDoc, query, orderBy, limit, getDocs, serverTimestamp,
@@ -22,17 +22,25 @@ const firebaseConfig = {
 
 export const app = initializeApp(firebaseConfig);
 
-// App Check is required by Firebase AI Logic. In development, set
-// VITE_APPCHECK_DEBUG=true and register the printed debug token in the console.
-// A fixed debug token (VITE_APPCHECK_DEBUG_TOKEN) lets judges test the hosted
-// demo; the contest rules accept App Check debug tokens in submissions.
-if (import.meta.env.VITE_APPCHECK_DEBUG_TOKEN) {
-  self.FIREBASE_APPCHECK_DEBUG_TOKEN = import.meta.env.VITE_APPCHECK_DEBUG_TOKEN;
-} else if (import.meta.env.VITE_APPCHECK_DEBUG === 'true') {
-  self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+// App Check is required by Firebase AI Logic.
+// Production: a real attestation provider (reCAPTCHA v3, free, or reCAPTCHA
+// Enterprise). Debug tokens are ONLY honoured in `vite dev` builds, so a
+// production bundle can never ship one (a shipped debug token is a public
+// bypass of App Check for anyone who reads the JavaScript).
+if (import.meta.env.DEV) {
+  if (import.meta.env.VITE_APPCHECK_DEBUG_TOKEN) {
+    self.FIREBASE_APPCHECK_DEBUG_TOKEN = import.meta.env.VITE_APPCHECK_DEBUG_TOKEN;
+  } else if (import.meta.env.VITE_APPCHECK_DEBUG === 'true') {
+    self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+  }
+}
+const v3Key = import.meta.env.VITE_RECAPTCHA_V3_SITE_KEY;
+const enterpriseKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
+if (import.meta.env.PROD && !v3Key && !enterpriseKey) {
+  throw new Error('App Check: set VITE_RECAPTCHA_V3_SITE_KEY (or VITE_RECAPTCHA_SITE_KEY) for production builds');
 }
 initializeAppCheck(app, {
-  provider: new ReCaptchaEnterpriseProvider(import.meta.env.VITE_RECAPTCHA_SITE_KEY || 'debug'),
+  provider: v3Key ? new ReCaptchaV3Provider(v3Key) : new ReCaptchaEnterpriseProvider(enterpriseKey || 'debug'),
   isTokenAutoRefreshEnabled: true,
 });
 

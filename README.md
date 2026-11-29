@@ -40,7 +40,7 @@ Every result shows a badge saying **where the inference ran** (`inferenceSource`
 | Product | Use |
 |---|---|
 | **Firebase AI Logic** | `getGenerativeModel` with `HybridParams` and `InferenceMode`, plus a structured JSON `responseSchema` / on-device `responseConstraint`. See [`src/firebase.js`](src/firebase.js). |
-| **App Check** | Protects the AI endpoint. reCAPTCHA Enterprise in production, debug token in development. |
+| **App Check** | Protects the AI endpoint. reCAPTCHA v3 (or Enterprise) in production; debug tokens only in local dev builds. |
 | **Authentication** | Anonymous sign-in, with no account needed. |
 | **Cloud Firestore** | Saves each user's last runs (`users/{uid}/runs`), locked down by security rules. |
 | **Remote Config** | Marketplace rules such as title length, bullet length and banned risky terms can change without a redeploy. |
@@ -60,7 +60,7 @@ npm run dev
 
 1. Create a Firebase project, add a **Web app**, and copy its config into `.env`.
 2. Enable **Firebase AI Logic** (Gemini Developer API), **Anonymous Auth** and **Firestore**.
-3. App Check: register the app with reCAPTCHA Enterprise. For local testing set `VITE_APPCHECK_DEBUG=true` and add the printed debug token in the console.
+3. App Check: create a free reCAPTCHA v3 key for your domain, register it under App Check in the Firebase console, and set `VITE_RECAPTCHA_V3_SITE_KEY`. Debug tokens (`VITE_APPCHECK_DEBUG=true`) only work in `npm run dev` and are never included in production builds.
 4. On-device AI: use a recent desktop Chrome with Gemini Nano / the Prompt API enabled. Without it, the app uses the cloud automatically.
 
 ## Value
