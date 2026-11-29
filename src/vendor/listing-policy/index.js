@@ -266,7 +266,7 @@ export function extractFacts(text) {
   for (const m of t.matchAll(ID_RX)) {
     if (spans.some(([a, b]) => m.index >= a && m.index < b)) continue;
     const tok = m[0];
-    if (/^\d+[ºª°]$/u.test(tok)) continue;
+    if (/^\d+(?:[ºª°oa]|st|nd|rd|th|er|e|eme|ème)$/iu.test(tok)) continue; // ordinals (NFKC turns º into o): "1º", "2nd", "3e"
     if (new RegExp(`^(?:${NUM})(?:[x×]${NUM}){0,2}(?:${UNIT_ALT})$`, 'iu').test(tok)) continue;
     const key = `id:${fold(tok)}`;
     if (!keys.has(key)) { keys.add(key); out.push({ kind: 'model', key, text: tok }); }
