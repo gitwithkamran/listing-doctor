@@ -1,4 +1,5 @@
 import './style.css';
+import { policyIssues } from './policy.js';
 import {
   ensureUser, loadRules, getModel, InferenceMode, saveRun, loadHistory, cloudEnabled,
 } from './firebase.js';
@@ -27,10 +28,10 @@ SELLER NOTES / FACTS: ${notes || '(none)'}`;
 }
 
 // Deterministic policy check that never needs a model (works fully offline).
+// Shared EN/ES rules (src/policy.js, generated from the Listing Doctor checker) + Remote Config extras.
 function localChecks(text) {
-  const lower = text.toLowerCase();
-  return rules.bannedTerms.filter((t) => lower.includes(t.toLowerCase()))
-    .map((t) => `Risky term "${t}" found: remove or prove it.`);
+  const [title, ...rest] = String(text).split('\n');
+  return policyIssues(title, rest.join('\n'), rules.bannedTerms);
 }
 
 function render(result, source, ms) {
