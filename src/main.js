@@ -14,7 +14,9 @@ Rewrite this product listing to maximise search visibility and conversion while 
 Rules:
 - Title: max ${rules.titleMax} characters (Amazon's verified limit), brand first, main keyword early, key size/colour/capacity; no promotional phrases (e.g. free shipping), no ! $ ? _ { } ^ ¬ ¦, no word more than twice.
 - If details do not fit, put them in itemHighlights: max 125 characters, short comma-separated phrases (not sentences).
-- Exactly 5 bullets, each max ${rules.bulletMax} characters, benefit first then the fact.
+- 3 to 5 bullets (Amazon recommends at least three), each max ${rules.bulletMax} characters (real limits vary by product type), benefit first then the fact.
+  Bullets: start with a capital letter, no end punctuation, a space between number and unit ("60 ml"); never use ™ ® € … ~ or emojis,
+  ALL CAPS phrases, abbreviations (qty, pkg, w/, approx.), links or contact details, guarantees/refund promises, eco-friendly or antibacterial claims, ASINs, or the same information twice.
 - Never invent specs, certifications, warranties or claims that are not in the input.
 - Do not use these risky terms: ${rules.bannedTerms.join(', ')}.
 - searchTerms: up to 10 backend keywords not already in the title (no brand names of competitors).

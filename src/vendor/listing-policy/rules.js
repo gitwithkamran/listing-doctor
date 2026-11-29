@@ -11,12 +11,59 @@ export const AMAZON_TITLE_SOURCE = {
   verified_date: '2026-11-29',
   scope: 'All product types except media, all Amazon stores except Saudi Arabia, Egypt, Türkiye and the UAE (per the page)',
   applies_to: 'Listing a product for the first time; existing non-compliant titles may be auto-corrected or not appear in search (per the page)',
-  effective_date: 'unknown (not stated on the page as read 2026-11-29)',
+  effective_date: '2026-07-27',
+  effective_date_source: 'https://sellercentral.amazon.es/help/hub/reference/external/GQHQGBTD7XB7EECN',
   excluded_stores: ['sa', 'eg', 'tr', 'ae'],
   excluded_product_types: ['media'],
 };
+// Official announcement (read by Claude on 2026-11-29, Spain store page, English text):
+// "Effective July 27, 2026 ... product titles from 200 characters to 75 characters, including spaces ... Item highlights ...
+//  125 characters, including spaces. You will have 200 characters ... in total across both fields ... all product types,
+//  except for media product types, in all stores, except for Egypt, Saudi Arabia, Turkiye, and the United Arab Emirates."
+// Also reported by ChatGPT (independent review 10): Seller Forums thread 145b6d0f-... (not read by Claude).
+export const AMAZON_POLICY_CHANGE_SOURCE = {
+  url: 'https://sellercentral.amazon.es/help/hub/reference/external/GQHQGBTD7XB7EECN',
+  title: 'Amazon Seller Central: Changes to program policies (Update to product detail page rules policy)',
+  verified_date: '2026-11-29', effective_date: '2026-07-27',
+  corroboration: 'https://sellercentral.amazon.com/seller-forums/discussions/t/145b6d0f-999c-4555-896c-c694bda2e470 (reported by ChatGPT; not read by Claude)',
+};
+// Official bullet-point page (read 2026-11-29). "Best practices" are recommendations; the "Prohibited content" table is
+// enforceable ("may be removed or updated"). Character limits vary by product type, so they are NOT checked here.
+export const AMAZON_BULLETS_SOURCE = {
+  url: 'https://sellercentral.amazon.es/help/hub/reference/external/GX5L8BF8GLMML6CX?locale=es-es',
+  title: 'Amazon Seller Central: Product bullet point requirements',
+  verified_date: '2026-11-29',
+  not_checked: ['character limits (vary by product type)', 'content belonging in dedicated fields (fabric, care, country of origin)', 'numbers one to nine written in full'],
+};
+// Prohibited bullet content, transcribed from the official table. [term, in_source]; Spanish entries are our translations (in_source=false).
+export const BULLET_SPECIAL_CHARS = ['™', '®', '€', '…', '†', '‡', '¢', '£', '¥', '©', '±', '~'];
+export const BULLET_PLACEHOLDERS = ['not applicable', 'na', 'n/a', 'not eligible', 'yet to decide', 'to be decided', 'tbd', 'copy pending'];
+export const BULLET_PLACEHOLDERS_INLINE = ['not applicable', 'not eligible', 'yet to decide', 'to be decided', 'tbd', 'copy pending'];
+export const BULLET_PROHIBITED_CLAIMS = {
+  en: [['eco-friendly', true], ['environmentally friendly', true], ['ecologically friendly', true], ['anti-microbial', true], ['anti-bacterial', true],
+    ['made from bamboo', true], ['contains bamboo', true], ['made from soy', true], ['contains soy', true]],
+  es: [['ecológico', false], ['ecológica', false], ['respetuoso con el medio ambiente', false], ['antimicrobiano', false], ['antibacteriano', false],
+    ['hecho de bambú', false], ['contiene bambú', false], ['hecho de soja', false], ['contiene soja', false]],
+};
+export const BULLET_GUARANTEE_PHRASES = {
+  en: [['full refund', true], ['if not satisfied, send it back', true], ['unconditional guarantee', true]],
+  es: [['reembolso completo', false], ['si no estás satisfecho', false], ['garantía incondicional', false]],
+};
+export const BULLET_ABBREVIATIONS = ['qty', 'pkg', 'w/', 'approx.'];
+// Title limits for other platforms: commonly published figures, NOT verified by us -> reported only as labelled risks.
+export const PLATFORM_TITLE_LIMITS = { ebay: 80, etsy: 140, shopify: 255 };
+
+// Marketplace identifiers -> { marketplace, store }. Store codes are ISO-like ('uk' for amazon.co.uk).
+export const AMAZON_DOMAINS = { 'com': 'us', 'ca': 'ca', 'com.mx': 'mx', 'com.br': 'br', 'co.uk': 'uk', 'de': 'de', 'fr': 'fr', 'it': 'it', 'es': 'es',
+  'nl': 'nl', 'se': 'se', 'pl': 'pl', 'com.be': 'be', 'ie': 'ie', 'com.tr': 'tr', 'ae': 'ae', 'sa': 'sa', 'eg': 'eg', 'in': 'in', 'co.jp': 'jp',
+  'com.au': 'au', 'sg': 'sg' };
+// SP-API marketplace IDs (developer-docs.amazon.com/sp-api/docs/marketplace-ids).
+export const AMAZON_MARKETPLACE_IDS = { ATVPDKIKX0DER: 'us', A2EUQ1WTGCTBG2: 'ca', A1AM78C64UM0Y8: 'mx', A2Q3Y263D00KWC: 'br', A1F83G8C2ARO7P: 'uk',
+  A1PA6795UKMFR9: 'de', A13V1IB3VIYZZH: 'fr', APJ6JRA9NG5V4: 'it', A1RKKUPIHCS9HS: 'es', A1805IZSGTT6HS: 'nl', A2NODRKZP88ZB9: 'se', A1C3SOZRARQ6R3: 'pl',
+  AMEN7PMS3EDWL: 'be', A28R8C7NBKEWEA: 'ie', A33AVAJ2PDY3EV: 'tr', A2VIGQ35RCS4UG: 'ae', A17E79C6D8DWNP: 'sa', ARBP9OOSHTCHU: 'eg', A21TJRUUN4KGV: 'in',
+  A1VC38T7YXB528: 'jp', A39IBJ37TRP1C6: 'au', A19VAU5U5O7RUS: 'sg' };
 export const ITEM_HIGHLIGHTS_SOURCE = { ...AMAZON_TITLE_SOURCE, title: 'Amazon Seller Central: Product title requirements (FAQ: item highlights)',
-  note: 'Item highlights provide an additional 125 characters; write comma-separated phrases, not full sentences; available when the title meets the 75-character limit' };
+  note: 'Item highlights provide an additional 125 characters (200 in total with the title, per the policy-change announcement); write comma-separated phrases, not full sentences; available when the title meets the 75-character limit' };
 const UCPD = { url: 'https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32005L0029', title: 'EU Unfair Commercial Practices Directive 2005/29/EC (misleading claims)', verified_date: '2026-11-29' };
 const TRADEMARK = { url: 'https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32017R1001', title: 'EU Trade Mark Regulation 2017/1001 (use of third-party marks)', verified_date: '2026-11-29' };
 const AMAZON = ['amazon'];
@@ -89,7 +136,18 @@ export const RULES = [
   { id: 'GEN-TRADEMARK', marketplaces: ['*'], languages: ALL_LANGS, jurisdiction: 'EU', class: 'risk', severity: 'high',
     check: { type: 'brand_mentions', field: 'title' }, source: TRADEMARK, exceptions: ['your own brand (pass ownBrand)', 'a genuine compatibility statement directly naming the compatible product'],
     suggestion: { en: 'Remove third-party brand names unless they state genuine compatibility ("compatible with iPhone 15").', es: 'Quita marcas de terceros salvo una compatibilidad real («compatible con iPhone 15»).' } },
-  { id: 'OPT-BULLETS-5', marketplaces: ['*'], languages: ALL_LANGS, jurisdiction: 'best practice', class: 'optimization', severity: 'low',
-    check: { type: 'min_bullets', min: 5 }, source: null, exceptions: [],
-    suggestion: { en: 'Use 5 bullet points with one benefit + fact each.', es: 'Usa 5 viñetas, cada una con un beneficio y un dato.' } },
+  { id: 'AMZ-BULLET-PROHIBITED', marketplaces: AMAZON, languages: ALL_LANGS, jurisdiction: 'Amazon stores (official bullet page)', class: 'violation', severity: 'medium',
+    check: { type: 'bullet_prohibited', field: 'bullets' }, source: AMAZON_BULLETS_SOURCE, exceptions: ['names, model numbers and measurements may use digits'],
+    suggestion: { en: 'Remove prohibited bullet content (special characters, emojis, placeholders, ASINs, eco/antibacterial claims, guarantees, links or contact details, ALL CAPS, abbreviations, repeated bullets).',
+      es: 'Quita el contenido prohibido de las viñetas (caracteres especiales, emojis, textos provisionales, ASIN, reclamos eco/antibacterianos, garantías, enlaces o datos de contacto, MAYÚSCULAS, abreviaturas, viñetas repetidas).' } },
+  { id: 'AMZ-BULLET-COUNT-3', marketplaces: AMAZON, languages: ALL_LANGS, jurisdiction: 'Amazon best practice (official guideline, not a hard rule)', class: 'optimization', severity: 'low',
+    check: { type: 'min_bullets', field: 'bullets', min: 3 }, source: AMAZON_BULLETS_SOURCE, exceptions: [],
+    suggestion: { en: 'Amazon recommends at least three bullet points.', es: 'Amazon recomienda al menos tres viñetas.' } },
+  { id: 'AMZ-BULLET-STYLE', marketplaces: AMAZON, languages: ALL_LANGS, jurisdiction: 'Amazon best practice (official guideline, not a hard rule)', class: 'optimization', severity: 'low',
+    check: { type: 'bullet_style', field: 'bullets' }, source: AMAZON_BULLETS_SOURCE, exceptions: [],
+    suggestion: { en: 'Start each bullet with a capital letter, no end punctuation, and a space between number and unit ("60 ml").',
+      es: 'Empieza cada viñeta con mayúscula, sin punto final, y deja un espacio entre número y unidad («60 ml»).' } },
+  { id: 'GEN-PLATFORM-TITLE-LEN', marketplaces: ['ebay', 'etsy', 'shopify'], languages: ALL_LANGS, jurisdiction: 'commonly published platform limit (NOT verified by us)', class: 'risk', severity: 'low',
+    check: { type: 'platform_title_len', field: 'title' }, source: null, exceptions: ['limits vary by category and change; confirm in your seller account'],
+    suggestion: { en: 'Shorten the title to the platform limit; confirm the current limit in your seller account.', es: 'Acorta el título al límite de la plataforma; confirma el límite actual en tu cuenta de vendedor.' } },
 ];
