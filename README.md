@@ -60,7 +60,7 @@ npm run dev
 
 1. Create a Firebase project, add a **Web app**, and copy its config into `.env`.
 2. Enable **Firebase AI Logic** (Gemini Developer API), **Anonymous Auth** and **Firestore**.
-3. App Check: create a free reCAPTCHA v3 key for your domain, register it under App Check in the Firebase console, and set `VITE_RECAPTCHA_V3_SITE_KEY`. Debug tokens (`VITE_APPCHECK_DEBUG=true`) only work in `npm run dev` and are never included in production builds.
+3. App Check: create a free reCAPTCHA v3 key for the production domain only, register it under App Check in the Firebase console, and set `VITE_RECAPTCHA_V3_SITE_KEY`. Debug tokens (`VITE_APPCHECK_DEBUG=true`) only work in `npm run dev` and are never included in production builds.
 4. On-device AI: use a recent desktop Chrome with Gemini Nano / the Prompt API enabled. Without it, the app uses the cloud automatically.
 
 ## Value

@@ -36,13 +36,16 @@ if (import.meta.env.DEV) {
 }
 const v3Key = import.meta.env.VITE_RECAPTCHA_V3_SITE_KEY;
 const enterpriseKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
-if (import.meta.env.PROD && !v3Key && !enterpriseKey) {
-  throw new Error('App Check: set VITE_RECAPTCHA_V3_SITE_KEY (or VITE_RECAPTCHA_SITE_KEY) for production builds');
+// Cloud inference needs a real App Check attestation in production. Without a configured key the
+// production build fails SAFE: App Check is not initialised and cloud inference is switched off
+// (on-device AI and the offline policy checks keep working). No debug-token fallback exists.
+export const cloudEnabled = import.meta.env.DEV || Boolean(v3Key || enterpriseKey);
+if (cloudEnabled) {
+  initializeAppCheck(app, {
+    provider: v3Key ? new ReCaptchaV3Provider(v3Key) : new ReCaptchaEnterpriseProvider(enterpriseKey || 'debug'),
+    isTokenAutoRefreshEnabled: true,
+  });
 }
-initializeAppCheck(app, {
-  provider: v3Key ? new ReCaptchaV3Provider(v3Key) : new ReCaptchaEnterpriseProvider(enterpriseKey || 'debug'),
-  isTokenAutoRefreshEnabled: true,
-});
 
 export const auth = getAuth(app);
 export const db = getFirestore(app);

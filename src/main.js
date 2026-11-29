@@ -1,6 +1,6 @@
 import './style.css';
 import {
-  ensureUser, loadRules, getModel, InferenceMode, saveRun, loadHistory,
+  ensureUser, loadRules, getModel, InferenceMode, saveRun, loadHistory, cloudEnabled,
 } from './firebase.js';
 
 const $ = (id) => document.getElementById(id);
@@ -62,7 +62,7 @@ async function run(e) {
     notes: $('notes').value.trim(),
   };
   if (!input.title) { $('title').focus(); return; }
-  const mode = $('mode').value;
+  const mode = cloudEnabled ? $('mode').value : InferenceMode.ONLY_ON_DEVICE;
   $('go').disabled = true;
   $('go').textContent = 'Optimising…';
   $('error').hidden = true;
@@ -82,7 +82,11 @@ async function run(e) {
     }
   } catch (err) {
     console.error(err);
-    $('error').textContent = `Could not optimise: ${err.message}. If on-device AI is unavailable, choose "Prefer cloud".`;
+    const issues = localChecks(`${input.title}
+${input.bullets}`);
+    $('error').textContent = cloudEnabled
+      ? `Could not optimise: ${err.message}. If on-device AI is unavailable, choose "Prefer cloud".`
+      : `On-device AI is not available in this browser and cloud AI is temporarily disabled. Offline policy checks: ${issues.length ? issues.join('; ') : 'no problems found'}.`;
     $('error').hidden = false;
   } finally {
     $('go').disabled = false;
@@ -130,3 +134,12 @@ async function init() {
 }
 
 init();
+
+// Cloud AI kill-switch (production build without App Check attestation): lock the mode selector.
+if (!cloudEnabled) {
+  const sel = $('mode');
+  if (sel) {
+    [...sel.options].forEach((o) => { if (o.value.includes('cloud')) o.disabled = true; });
+    sel.value = InferenceMode.ONLY_ON_DEVICE;
+  }
+}
