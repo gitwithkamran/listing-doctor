@@ -10,7 +10,13 @@ export const AMAZON_TITLE_SOURCE = {
   title: 'Amazon Seller Central: Product title requirements and guidelines',
   verified_date: '2026-11-29',
   scope: 'All product types except media, all Amazon stores except Saudi Arabia, Egypt, Türkiye and the UAE (per the page)',
+  applies_to: 'Listing a product for the first time; existing non-compliant titles may be auto-corrected or not appear in search (per the page)',
+  effective_date: 'unknown (not stated on the page as read 2026-11-29)',
+  excluded_stores: ['sa', 'eg', 'tr', 'ae'],
+  excluded_product_types: ['media'],
 };
+export const ITEM_HIGHLIGHTS_SOURCE = { ...AMAZON_TITLE_SOURCE, title: 'Amazon Seller Central: Product title requirements (FAQ: item highlights)',
+  note: 'Item highlights provide an additional 125 characters; write comma-separated phrases, not full sentences; available when the title meets the 75-character limit' };
 const UCPD = { url: 'https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32005L0029', title: 'EU Unfair Commercial Practices Directive 2005/29/EC (misleading claims)', verified_date: '2026-11-29' };
 const TRADEMARK = { url: 'https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32017R1001', title: 'EU Trade Mark Regulation 2017/1001 (use of third-party marks)', verified_date: '2026-11-29' };
 const AMAZON = ['amazon'];
@@ -18,7 +24,7 @@ const ALL_LANGS = ['en', 'es', 'fr', 'de', 'it'];
 
 // Promotional phrases. The CATEGORY is prohibited by Amazon (verified); `in_source` marks phrases quoted on the page itself.
 export const PROMO_PHRASES = {
-  en: [['free shipping', true], ['100% quality guaranteed', true], ['sale', false], ['discount', false], ['best seller', false], ['bestseller', false], ['hot item', false], ['limited offer', false], ['cheapest', false]],
+  en: [['free shipping', true], ['100% quality guaranteed', true], ['sale', false], ['discount', false], ['best seller', false], ['bestseller', false], ['hot item', false], ['limited offer', false], ['cheap', false], ['cheapest', false]],
   es: [['envío gratis', true], ['calidad 100% garantizada', true], ['oferta', false], ['ofertas', false], ['descuento', false], ['rebajas', false], ['más vendido', false], ['envío gratuito', false], ['barato', false], ['barata', false]],
   fr: [['livraison gratuite', false], ['promo', false], ['soldes', false], ['meilleure vente', false], ['pas cher', false]],
   de: [['kostenloser versand', false], ['angebot', false], ['rabatt', false], ['bestseller', false], ['billig', false]],
@@ -68,6 +74,12 @@ export const RULES = [
   { id: 'AMZ-TITLE-REPEAT', marketplaces: AMAZON, languages: ALL_LANGS, jurisdiction: 'all Amazon stores (see scope)', class: 'violation', severity: 'medium',
     check: { type: 'word_repetition', field: 'title', max: 2 }, source: AMAZON_TITLE_SOURCE, exceptions: ['prepositions, articles and conjunctions'],
     suggestion: { en: 'Use each word at most twice in the title (brand names included).', es: 'Usa cada palabra como máximo dos veces en el título (marcas incluidas).' } },
+  { id: 'AMZ-IH-LEN-125', marketplaces: AMAZON, languages: ALL_LANGS, jurisdiction: 'all Amazon stores (see scope)', class: 'violation', severity: 'medium',
+    check: { type: 'max_length', field: 'itemHighlights', max: 125 }, source: ITEM_HIGHLIGHTS_SOURCE, exceptions: ['media product types', 'stores: SA, EG, TR, AE'],
+    suggestion: { en: 'Keep Item highlights to 125 characters or fewer.', es: 'Mantén los «Item highlights» en 125 caracteres o menos.' } },
+  { id: 'AMZ-IH-PHRASES', marketplaces: AMAZON, languages: ALL_LANGS, jurisdiction: 'all Amazon stores (see scope)', class: 'optimization', severity: 'low',
+    check: { type: 'sentence_style', field: 'itemHighlights' }, source: ITEM_HIGHLIGHTS_SOURCE, exceptions: [],
+    suggestion: { en: 'Write Item highlights as short comma-separated phrases, not full sentences.', es: 'Escribe los «Item highlights» como frases cortas separadas por comas, no como oraciones completas.' } },
   { id: 'GEN-CLAIMS', marketplaces: ['*'], languages: ALL_LANGS, jurisdiction: 'EU', class: 'risk', severity: 'medium',
     check: { type: 'claims', field: 'all' }, source: UCPD, exceptions: ['claims you can prove with certification or evidence'],
     suggestion: { en: 'Remove superlatives/guarantees/health or eco claims unless you can prove them.', es: 'Quita superlativos, garantías o reclamos de salud/eco salvo que puedas demostrarlos.' } },

@@ -54,14 +54,15 @@ export const db = getFirestore(app);
 const rc = getRemoteConfig(app);
 rc.settings.minimumFetchIntervalMillis = 60 * 60 * 1000;
 rc.defaultConfig = {
-  amazon_title_max: 200,
+  amazon_title_max: 75, // verified Amazon limit (Seller Central, 29 Nov 2026); Remote Config may only LOWER it
   bullet_max: 250,
   banned_terms: 'best,#1,guaranteed,cure,eco-friendly,100% safe,free shipping,sale',
 };
 export async function loadRules() {
   try { await fetchAndActivate(rc); } catch { /* defaults are fine offline */ }
   return {
-    titleMax: getNumber(rc, 'amazon_title_max'),
+    // Never trust a stale Remote Config value above Amazon's verified 75-char limit.
+    titleMax: Math.min(getNumber(rc, 'amazon_title_max') || 75, 75),
     bulletMax: getNumber(rc, 'bullet_max'),
     bannedTerms: getString(rc, 'banned_terms').split(',').map((s) => s.trim()).filter(Boolean),
   };
@@ -75,6 +76,7 @@ const ai = getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTok
 export const listingSchema = Schema.object({
   properties: {
     title: Schema.string(),
+    itemHighlights: Schema.string(),
     bullets: Schema.array({ items: Schema.string() }),
     searchTerms: Schema.array({ items: Schema.string() }),
     issues: Schema.array({ items: Schema.string() }),

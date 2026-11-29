@@ -12,7 +12,8 @@ function buildPrompt({ marketplace, language, title, bullets, notes }) {
   return `You are an expert ${marketplace} marketplace listing editor.
 Rewrite this product listing to maximise search visibility and conversion while staying 100% truthful.
 Rules:
-- Title: max ${rules.titleMax} characters, brand first, main keyword early, key size/colour/capacity.
+- Title: max ${rules.titleMax} characters (Amazon's verified limit), brand first, main keyword early, key size/colour/capacity; no promotional phrases (e.g. free shipping), no ! $ ? _ { } ^ ¬ ¦, no word more than twice.
+- If details do not fit, put them in itemHighlights: max 125 characters, short comma-separated phrases (not sentences).
 - Exactly 5 bullets, each max ${rules.bulletMax} characters, benefit first then the fact.
 - Never invent specs, certifications, warranties or claims that are not in the input.
 - Do not use these risky terms: ${rules.bannedTerms.join(', ')}.
@@ -39,6 +40,7 @@ function localChecks(text) {
 function render(result, source, ms) {
   $('out-title').textContent = result.title || '';
   $('out-title-len').textContent = `${(result.title || '').length}/${rules.titleMax}`;
+  if ($('out-ih')) { $('out-ih').textContent = result.itemHighlights || '–'; $('out-ih-len').textContent = `(${[...(result.itemHighlights || '')].length}/125)`; }
   $('out-bullets').innerHTML = (result.bullets || []).map((b) => `<li>${escapeHtml(b)}</li>`).join('');
   $('out-terms').textContent = (result.searchTerms || []).join(', ');
   $('out-issues').innerHTML = (result.issues || []).map((i) => `<li>${escapeHtml(i)}</li>`).join('') || '<li>No issues found</li>';
