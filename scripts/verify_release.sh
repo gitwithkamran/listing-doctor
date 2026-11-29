@@ -16,7 +16,10 @@ node "$PM/scripts/vendor.mjs" --check src >/dev/null 2>&1 && ok "vendored policy
 rm -rf dist && node node_modules/vite/bin/vite.js build >/dev/null 2>&1 && ok "vite production build" || { bad "vite build"; exit 1; }
 js=$(ls dist/assets/index-*.js)
 [ -n "$key" ] && grep -q "$key" "$js" && ok "bundle uses the site key (public by design)" || bad "site key not in bundle"
-grep -q "APPCHECK_DEBUG" "$js" && bad "App Check debug code/token present in production bundle" || ok "no App Check debug token in bundle"
+# The Firebase SDK always contains code that READS self.FIREBASE_APPCHECK_DEBUG_TOKEN (comparison '=='); that is not a token.
+# Fail on a real one: an assignment (single '=') or any UUID-shaped debug token anywhere in the bundle.
+if grep -E -q 'FIREBASE_APPCHECK_DEBUG_TOKEN\s*=[^=]' "$js" || grep -E -qi '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}' "$js" || grep -q 'VITE_APPCHECK' "$js"; then
+  bad "App Check debug token (assignment or UUID) present in production bundle"; else ok "no App Check debug token in bundle (SDK read-only check only)"; fi
 grep -q "ReCaptchaEnterpriseProvider\|recaptcha-enterprise\|enterprise.js" "$js" && ok "Enterprise provider compiled in" || bad "Enterprise provider not found"
 grep -q "max:75" "$js" && ok "75-character Amazon title limit in bundle" || bad "75-character limit missing"
 grep -q "max:200" "$js" && bad "old 200-character limit still present" || ok "old 200-character limit gone"
